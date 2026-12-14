@@ -168,7 +168,7 @@ audio.rec{width:100%;max-width:460px}
 </div>
 <script>
 (() => {
-  const SALT = Uint8Array.from(atob('L3Ag+6RtDd7dEqKsoEjAVw=='), c => c.charCodeAt(0)), ITER = 250000;
+  const SALT = Uint8Array.from(atob('gxX1LSupkyb3YRZ9PMd+NA=='), c => c.charCodeAt(0)), ITER = 250000;
   let key = null, done;
   window.__unlock = new Promise(r => done = r);
   const b64 = s => { const t = atob(s.trim()); const a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
