@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;600;700&family=Suez+One&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+<title>קריוקי המגנה כרטה</title>
+<style>
+/* VOICE a child rehearsing the class show at home: encouraging, plain words
+   IDEA a medieval singing lesson: the melody drawn as gilded bars on a scroll, the voice as a quill line following it
+   PICTURE the note lane, wide, with the current lyric under it
+   COLOUR parchment #f6ead0, ink #2a1a0c, wax red #b3231d, right #2e7d32, close #c98a12, gold #e8b93a
+   TYPE Suez One for headings, buttons and labels; Frank Ruhl Libre for lyrics
+   LAYOUT laptop: header, song row, lane, lyric, controls, result; phone: same order stacked */
+:root{--ink:#2a1a0c;--paper:#f6ead0;--paper2:#efe0bd;--red:#b3231d;--redd:#6e1210;--green:#2e7d32;--amber:#c98a12;--gold:#e8b93a;--muted:#7d6a55;--wood:rgba(42,26,12,.88)}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%;margin:0;color-scheme:light}
+body{background:#3a2616;color:var(--ink);font:17px/1.5 "Frank Ruhl Libre","Times New Roman",serif;overflow-x:clip}
+.bg{position:fixed;inset:0;background-size:cover;background-position:center}
+.bg::after{content:"";position:absolute;inset:0;background:rgba(58,38,22,.4)}
+.wrap{position:relative;display:flex;flex-direction:column;gap:14px;padding:max(14px,env(safe-area-inset-top,0px)) max(3vw,16px) max(18px,env(safe-area-inset-bottom,0px));max-width:1150px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tw{display:flex;align-items:center;gap:12px}
+.seal{flex:none;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8443a,var(--red) 55%,var(--redd));display:grid;place-items:center;color:#ffe9c4;font:26px/1 "Suez One",serif;outline:3px dashed rgba(110,18,16,.6);outline-offset:-8px}
+h1{margin:0;font:400 clamp(24px,3.2vw,38px)/1.1 "Suez One",serif;color:var(--paper);paint-order:stroke fill;-webkit-text-stroke:4px rgba(30,18,8,.55)}
+.sub{color:var(--paper);font-size:15px;paint-order:stroke fill;-webkit-text-stroke:3px rgba(30,18,8,.5)}
+.date{font:28px/1 "UnifrakturMaguntia",serif;background:var(--paper);padding:3px 12px 7px;transform:rotate(-2deg);flex:none}
+.menu{display:flex;gap:8px;flex-wrap:wrap}
+.menu button{flex:none;display:flex;align-items:center;gap:7px;border:0;cursor:pointer;color:var(--paper);background:var(--wood);border-radius:22px;padding:4px 6px 4px 12px;font:14px/1 "Suez One",serif;white-space:nowrap}
+.menu button .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#ffe9c4}
+.menu button[aria-current="true"]{background:var(--paper);color:var(--ink)}
+.menu button[disabled]{opacity:.5;cursor:default}
+button:focus-visible,.toggle:focus-within,input[type=range]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{position:relative;background:linear-gradient(180deg,var(--paper),var(--paper2));border-radius:6px;padding:clamp(16px,2.6vw,30px) clamp(16px,3.4vw,40px);box-shadow:0 2px 0 #c9ab78}
+.card::before,.card::after{content:"";position:absolute;left:-10px;right:-10px;height:16px;border-radius:9px;background:linear-gradient(180deg,#e0c890,#b9955a)}
+.card::before{top:-8px}.card::after{bottom:-8px}
+.stagehead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.stagehead h2{margin:0;font:400 clamp(19px,2.3vw,26px)/1.2 "Suez One",serif;color:var(--redd)}
+.live{display:flex;align-items:center;gap:12px;font:15px/1.2 "Suez One",serif;color:var(--muted)}
+.meter{width:110px;height:12px;border-radius:6px;background:#dccaa3;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--muted);transition:width .08s}
+.meter.on i{background:var(--green)}
+.hear{min-width:96px}
+.hear.on{color:var(--green)}
+.points{font:22px/1 "Suez One",serif;color:var(--redd)}
+.lane{position:relative;height:clamp(130px,20vw,190px);border-radius:8px;background:#2f2013;overflow:hidden}
+.lane canvas{position:absolute;inset:0;width:100%;height:100%}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:400 80px/1 "Suez One",serif;color:var(--gold);pointer-events:none}
+.lyr{margin-top:14px;min-height:clamp(120px,15vw,160px)}
+.tag{display:inline-block;font:13px/1 "Suez One",serif;color:#fff;background:var(--muted);border-radius:10px;padding:4px 10px;margin-bottom:6px}
+.tag.narr{background:#5b4a8a}.tag.sing{background:var(--red)}
+.cur{font:700 clamp(24px,3.4vw,42px)/1.4 "Frank Ruhl Libre",serif}
+.nxt{font:600 clamp(17px,2vw,22px)/1.4 "Frank Ruhl Libre",serif;color:var(--muted);margin-top:6px}
+.gapmsg{font:400 clamp(20px,2.6vw,30px)/1.4 "Suez One",serif;color:var(--muted)}
+.w{display:inline-block;margin-inline-end:.28em;border-bottom:4px solid transparent;transition:color .15s}
+.w.p{color:#6b5844}
+.w.now{color:var(--ink);border-bottom-color:var(--gold)}
+.w.now.hot{color:var(--green)}
+.w.ok{color:var(--green)}
+.w.off{color:var(--amber)}
+.w.miss{color:var(--red);border-bottom:4px dotted var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--muted)}
+.legend b{font-family:"Suez One",serif;font-weight:400}
+.legend .g{color:var(--green)}.legend .a{color:var(--amber)}.legend .r{color:var(--red)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{appearance:none;border:0;cursor:pointer;font:16px/1 "Suez One",serif;border-radius:12px;padding:13px 18px;display:inline-flex;align-items:center;gap:8px;min-height:48px;text-decoration:none}
+.btn.main{background:radial-gradient(circle at 35% 30%,#d8443a,var(--red) 55%,var(--redd));color:#ffe9c4;font-size:19px;padding:14px 24px}
+.btn.sec{background:var(--paper);color:var(--ink)}
+.btn.ghost{background:var(--wood);color:var(--paper)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn svg{width:20px;height:20px;fill:currentColor}
+.toggle,.slider{display:inline-flex;align-items:center;gap:8px;background:var(--wood);color:var(--paper);border-radius:12px;padding:10px 14px;font:15px/1 "Suez One",serif;min-height:48px}
+.toggle{cursor:pointer}
+.toggle input{width:20px;height:20px;accent-color:var(--red);margin:0}
+.slider input{width:110px;accent-color:var(--gold)}
+.note{font-size:16px;line-height:1.5;color:var(--ink);background:#ffe3a8;border-inline-start:6px solid var(--red);border-radius:8px;padding:10px 14px}
+.note b{font-family:"Suez One",serif;font-weight:400}
+.note[hidden],.result[hidden],[hidden]{display:none!important}
+.result{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start}
+.score{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 35% 30%,#d8443a,var(--red) 55%,var(--redd));color:#ffe9c4;font:400 36px/1 "Suez One",serif}
+.score small{display:block;font-size:13px;margin-top:4px}
+.result h3{margin:0 0 6px;font:400 24px/1.2 "Suez One",serif;color:var(--redd)}
+.lines{display:flex;flex-direction:column;gap:4px;margin:10px 0;font:600 18px/1.5 "Frank Ruhl Libre",serif}
+.result .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+audio.rec{width:100%;max-width:460px}
+.credits{font-size:10px;color:rgba(246,234,208,.7);direction:ltr;text-align:left}
+@media (max-width:640px){
+  .date{display:none}
+  .menu{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  .result{grid-template-columns:1fr}
+  .score{width:100px;height:100px;font-size:28px}
+  .live .meter{width:70px}
+}
+</style>
+</head>
+<body>
+
+
+<script>document.documentElement.setAttribute('dir','rtl');document.documentElement.setAttribute('lang','he');</script>
+<div class="bg" id="bg"></div>
+<div class="wrap" dir="rtl">
+  <header>
+    <div class="tw"><div class="seal" id="badge">1</div><div><h1>קריוקי המגנה כרטה</h1><div class="sub">שרים עם המוזיקה, והמיקרופון בודק אם המילים בזמן ובגובה הצליל</div></div></div>
+    <div class="date" aria-hidden="true">15.6.1215</div>
+  </header>
+  <nav class="menu" id="menu" aria-label="בחירת שיר"></nav>
+  <div class="note" id="note" hidden></div>
+  <section class="card">
+    <div class="stagehead">
+      <h2 id="songTitle"></h2>
+      <div class="live"><span class="hear" id="hear">מיקרופון כבוי</span><div class="meter" id="meter"><i></i></div><span class="points" id="points"></span></div>
+    </div>
+    <div class="lane"><canvas id="lane"></canvas><div class="count" id="count"></div></div>
+    <div class="lyr" id="lyr" aria-live="polite"></div>
+    <div class="legend"><span><b class="g">ירוק</b> בזמן ובגובה הצליל</span><span><b class="a">כתום</b> שמעתי, הצליל לא מדויק</span><span><b class="r">אדום</b> לא שמעתי</span><span><b>פסים זהובים</b> המנגינה · <b>קו</b> הקול שלך</span></div>
+  </section>
+  <div class="controls">
+    <button class="btn main" id="go"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg><span id="goText">התחל לשיר</span></button>
+    <button class="btn sec" id="test">בדיקת מיקרופון</button>
+    <label class="toggle"><input type="checkbox" id="rec" checked> הקלטה</label>
+    <label class="slider">מוזיקה <input type="range" id="vol" min="0" max="100" value="80" aria-label="עוצמת המוזיקה"></label>
+    <label class="slider">הזמר המקורי <input type="range" id="guide" min="0" max="100" value="0" aria-label="עוצמת הזמר המקורי"></label>
+  </div>
+  <section class="card result" id="result" hidden>
+    <div class="score" id="score">0%<small>ניקוד</small></div>
+    <div>
+      <h3 id="resTitle"></h3>
+      <div id="resText"></div>
+      <div class="lines" id="resLines"></div>
+      <div id="recBox" hidden><audio class="rec" id="recAudio" controls></audio></div>
+      <div class="acts">
+        <a class="btn main" id="dl" download hidden><svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-3 6-6-1.4-1.4L13 13.2V3h-2v10.2L7.4 9.6 6 11z"/></svg>שמירת ההקלטה</a>
+        <button class="btn sec" id="again">לשיר שוב</button>
+        <button class="btn ghost" id="nextSong">לשיר הבא</button>
+      </div>
+    </div>
+  </section>
+  <div class="credits" id="credits"></div>
+</div>
+<div id="gate" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#3a2616;padding:16px">
+  <form id="gateForm" style="background:#f6ead0;border-radius:8px;padding:28px 26px;max-width:380px;width:100%;text-align:center;font-family:'Suez One',serif">
+    <div style="font-size:26px;color:#6e1210;margin-bottom:6px">קריוקי המגנה כרטה</div>
+    <div style="font:16px/1.5 'Frank Ruhl Libre',serif;color:#2a1a0c;margin-bottom:14px">הכניסו את הסיסמה</div>
+    <input id="gatePw" type="password" autocomplete="current-password" dir="ltr" style="width:100%;font-size:20px;padding:10px 12px;border-radius:10px;border:2px solid #b9955a;text-align:center">
+    <button style="margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;background:#b3231d;color:#ffe9c4;font:19px 'Suez One',serif;cursor:pointer">כניסה</button>
+    <div id="gateMsg" style="margin-top:10px;min-height:1.4em;color:#b3231d;font:15px 'Frank Ruhl Libre',serif"></div>
+  </form>
+</div>
+<script>
+(() => {
+  const SALT = Uint8Array.from(atob('maSMJqb8aDZnldLC/XPQXA=='), c => c.charCodeAt(0)), ITER = 250000;
+  let key = null, done;
+  window.__unlock = new Promise(r => done = r);
+  const b64 = s => { const t = atob(s.trim()); const a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
+  window.__dec = async s => { const a = b64(s); return crypto.subtle.decrypt({name: 'AES-GCM', iv: a.slice(0, 12)}, key, a.slice(12)); };
+  async function tryPw(pw){
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: SALT, iterations: ITER, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    const songs = JSON.parse(new TextDecoder().decode(await window.__dec(await (await fetch('songs.txt')).text())));
+    try { localStorage.setItem('karaPw', pw); } catch(e) {}
+    document.getElementById('gate').remove(); done(songs);
+  }
+  const msg = t => document.getElementById('gateMsg').textContent = t;
+  document.getElementById('gateForm').onsubmit = e => { e.preventDefault(); msg('בודק…');
+    tryPw(document.getElementById('gatePw').value.trim()).catch(() => { key = null; msg('סיסמה לא נכונה, נסו שוב'); }); };
+  let saved = null; try { saved = localStorage.getItem('karaPw'); } catch(e) {}
+  if (saved) tryPw(saved).catch(() => { try { localStorage.removeItem('karaPw'); } catch(e) {} });
+})();
+</script>
+<script>
+(async () => {
+const SONGS = await window.__unlock;
+const $ = id => document.getElementById(id);
+let S = null, ctx = null, master, guideG, accG, recDest, mic = null, micSrc = null, analyser = null, buf = null;
+let playing = false, t0 = 0, srcs = [], frames = [], words = [], tick = 0, raf = 0, recorder = null, chunks = [], recUrl = '';
+let floor = 0.004, testing = false, lastLive = {v: false, midi: null, rms: 0};
+
+function say(html){ const n = $('note'); if (!html) { n.hidden = true; return; } n.innerHTML = html; n.hidden = false; }
+// the microphone only works in a real browser tab
+const inFrame = (() => { try { return window.top !== window; } catch(e) { return true; } })();
+const OPEN_CHROME = '<b>המיקרופון חסום במקום שבו הקובץ פתוח.</b> שמרו את הקובץ במחשב, ואז לחצו עליו פעמיים או גררו אותו לחלון של <b>כרום</b> או <b>אדג׳</b>. בתצוגה המקדימה של אפליקציה, בטלפון או בטאבלט, המיקרופון לא עובד בקובץ.';
+const WORDS_ONLY = '<b>כאן, בתוך Claude, הדף לא מקבל את המיקרופון עצמו, ולכן נבדקות רק המילים</b> (ירוק = נאמרה, אדום = לא שמעתי). בשביל בדיקת הצלילים וההקלטה, פתחו את הקובץ <b>קריוקי המגנה כרטה.html</b> בכרום או באדג׳ במחשב.';
+function micProblem(){
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return OPEN_CHROME;
+  return '';
+}
+if (micProblem() && !window.claude) say(micProblem());
+
+// ---------- songs
+$('menu').innerHTML = SONGS.map((s, i) => `<button data-i="${i}"><span class="n">${s.num}</span><span class="t"></span></button>`).join('');
+$('menu').querySelectorAll('button').forEach((b, i) => { b.querySelector('.t').textContent = SONGS[i].title; b.onclick = () => { if (!playing) load(i); }; });
+async function getBuf(u){ if (u.startsWith('enc:')) return window.__dec(await (await fetch(u.slice(4))).text()); if (!u.startsWith('data:')) return (await fetch(u)).arrayBuffer(); return b64buf(u); }
+function b64buf(u){ const s = atob(u.slice(u.indexOf(',') + 1)); const a = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) a[k] = s.charCodeAt(k); return a.buffer; }
+function getCtx(){
+  if (ctx) return ctx;
+  ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'});
+  master = ctx.createGain(); master.connect(ctx.destination);
+  recDest = ctx.createMediaStreamDestination(); master.connect(recDest);
+  setVol(); return ctx;
+}
+function setVol(){ if (!ctx) return; master.gain.value = $('vol').value / 100; if (guideG) { const g = $('guide').value / 100; guideG.gain.value = g; accG.gain.value = 1 - g; } }
+$('vol').oninput = setVol; $('guide').oninput = setVol;
+async function load(i){
+  S = SONGS[i]; S.i = i;
+  try { localStorage.setItem('karaSong', i); } catch(e) {}
+  $('badge').textContent = S.num; $('songTitle').textContent = 'שיר ' + S.num + ' — ' + S.title;
+  $('bg').style.backgroundImage = `url("${S.bg}")`; $('credits').textContent = 'Image: ' + S.credit;
+  $('menu').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
+  $('result').hidden = true; $('points').textContent = '';
+  // words to score: [line, index, start, end, target note or null]
+  words = []; S.lines.forEach((l, li) => l.w.forEach((w, wi) => words.push({li, wi, text: w[0], s: w[1], e: w[2], note: w[3], narr: l.kind === 'narr', st: 'p', fr: 0, vo: 0, good: 0, heard: false})));
+  const notes = words.filter(w => w.note != null).map(w => w.note);
+  S.lo = Math.min(...notes) - 3; S.hi = Math.max(...notes) + 3;
+  frames = []; renderLyrics(0); drawLane(0);
+  if (!S.bufs) await decode(S);
+}
+// decoding runs in an offline context, which phones never hold back waiting for a tap
+async function decode(song){
+  $('go').disabled = true; $('goText').textContent = 'טוען…';
+  try {
+    const dec = u => new Promise(async (ok, bad) => {
+      const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
+      const t = setTimeout(() => bad(new Error('timeout')), 20000);
+      try { const ab = await getBuf(u); oc.decodeAudioData(ab, b => { clearTimeout(t); ok(b); }, e => { clearTimeout(t); bad(e || new Error('decode')); }); } catch(e) { clearTimeout(t); bad(e); }
+    });
+    song.bufs = await Promise.all([dec(song.acc), dec(song.orig)]);
+  } catch(e) {
+    say('<b>לא הצלחתי לטעון את המוזיקה של השיר הזה</b> (' + (e && (e.name || e.message) || 'שגיאה') + '). נסו לרענן את הדף.');
+  }
+  if (song === S) { $('go').disabled = false; $('goText').textContent = 'התחל לשיר'; }
+}
+
+// ---------- microphone
+async function openMic(quiet){
+  const p = micProblem(); if (p) { if (!quiet) say(p); return false; }
+  if (mic) return true;
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: false}});
+  } catch(e) {
+    mic = null;
+    if (quiet) return false;
+    if (inFrame) say(OPEN_CHROME);
+    else if (e.name === 'NotAllowedError' || e.name === 'SecurityError') say('<b>אין הרשאה למיקרופון.</b> לחצו על סמל המנעול או ההגדרות משמאל לכתובת הדף, בחרו <b>מיקרופון ← לאפשר</b>, רעננו את הדף ונסו שוב.');
+    else if (e.name === 'NotFoundError') say('<b>לא נמצא מיקרופון במחשב.</b> חברו מיקרופון או אוזניות עם מיקרופון ונסו שוב.');
+    else if (e.name === 'NotReadableError') say('<b>המיקרופון תפוס על ידי תוכנה אחרת</b> (למשל זום). סגרו אותה ונסו שוב.');
+    else say('<b>לא הצלחתי לפתוח את המיקרופון</b> (' + e.name + ').');
+    return false;
+  }
+  say('');
+  const c = getCtx();
+  micSrc = c.createMediaStreamSource(mic);
+  analyser = c.createAnalyser(); analyser.fftSize = 2048; buf = new Float32Array(analyser.fftSize);
+  micSrc.connect(analyser);
+  const mg = c.createGain(); mg.gain.value = 1.6; micSrc.connect(mg); mg.connect(recDest);
+  return true;
+}
+// pitch of the voice: YIN on the latest 2048 samples
+function listen(){
+  analyser.getFloatTimeDomainData(buf);
+  const sr = ctx.sampleRate, W = 1024, tmin = Math.floor(sr / 1000), tmax = Math.min(Math.floor(sr / 85), buf.length - W - 1);
+  let e = 0; for (let j = 0; j < W; j++) e += buf[j] * buf[j]; const rms = Math.sqrt(e / W);
+  let midi = null, conf = 0;
+  if (rms > 0.003) {
+    const d = new Float32Array(tmax + 1); let run = 0, best = -1;
+    for (let t = 1; t <= tmax; t++) { let s = 0; for (let j = 0; j < W; j++) { const x = buf[j] - buf[j + t]; s += x * x; } run += s; d[t] = s * t / (run || 1);
+      if (t >= tmin && best < 0 && d[t] < 0.22) best = t; if (best > 0 && t > best && d[t] < d[best]) best = t; if (best > 0 && d[t] > d[best] && t > best + 2) break; }
+    if (best < 0) { best = tmin; for (let t = tmin; t <= tmax; t++) if (d[t] < d[best]) best = t; }
+    conf = 1 - d[best];
+    if (conf > 0.55 && best > 1 && best < tmax) { const a = d[best-1], b = d[best], c = d[best+1], den = a - 2*b + c; const tt = best + (den > 1e-9 ? 0.5 * (a - c) / den : 0); midi = 69 + 12 * Math.log2(sr / tt / 440); }
+  }
+  const voiced = rms > Math.max(0.008, floor * 2.6);
+  return {rms, midi: voiced ? midi : null, v: voiced};
+}
+const fold = (m, target) => { let d = (m - target) % 12; if (d > 6) d -= 12; if (d < -6) d += 12; return d; };
+
+// ---------- speech recognition, for the spoken narrator lines (Chrome / Edge)
+const WSR = window.SpeechRecognition || window.webkitSpeechRecognition; let wsr = null, heardText = '';
+const FIN = {'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+const norm = w => w.replace(/[֑-ׇ]/g, '').replace(/["'`׳״\-–—.,!?:;()]/g, '').replace(/[ךםןףץ]/g, c => FIN[c]);
+const NUM = {'15':'חמישה עשר','1215':'אלף מאתיים וחמש עשרה','ב15':'בחמישה עשר'};
+const toks = t => t.split(/\s+/).flatMap(x => { const c = x.replace(/["'׳״.,!?:;()]/g, '').replace(/^ב-/, 'ב'); return NUM[c] ? NUM[c].split(' ').map(norm) : [norm(x)]; }).filter(Boolean);
+function lev(a, b){ const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let p = Array.from({length: n+1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = c; } return p[n]; }
+const similar = (a, b) => a === b || (Math.max(a.length, b.length) >= 3 && 1 - lev(a, b) / Math.max(a.length, b.length) >= 0.7);
+function startWSR(){
+  if (!WSR) return; try { wsr = new WSR(); } catch(e) { wsr = null; return; }
+  wsr.lang = 'he-IL'; wsr.continuous = true; wsr.interimResults = true; let base = '';
+  wsr.onresult = ev => { let t = '', last = ''; for (let k = 0; k < ev.results.length; k++) { t += ' ' + ev.results[k][0].transcript; if (k >= (ev.resultIndex || 0)) last += ' ' + ev.results[k][0].transcript; } heardText = base + t; markHeard(last); };
+  wsr.onend = () => { if (playing) { base = heardText; try { wsr.start(); } catch(e) {} } };
+  wsr.onerror = () => {};
+  try { wsr.start(); } catch(e) {}
+}
+// inside claude.ai the page gets words from the platform's dictation instead
+let dict = null, partial = '', wordsOnly = false, lastBlob = null;
+if (window.claude && window.claude.use) window.claude.use('dictation').then(d => { if (!d) return; dict = d;
+  d.onPartial(({text}) => { partial = text || ''; markHeard(partial); });
+  d.onFinal(({text}) => { heardText += ' ' + (text || ''); partial = ''; markHeard(text || ''); });
+}).catch(() => {});
+// line the heard words up with the lyrics; the end that was not sung yet costs nothing
+function align(heard, expect, freeStart){
+  const m = heard.length, n = expect.length, INS = 0.6, DEL = 1;
+  const D = Array.from({length: m+1}, () => new Float64Array(n+1)), B = Array.from({length: m+1}, () => new Int8Array(n+1));
+  for (let j = 1; j <= n; j++) { D[0][j] = freeStart ? 0 : j * DEL; B[0][j] = 2; }
+  for (let i = 1; i <= m; i++) { D[i][0] = i * INS; B[i][0] = 1;
+    for (let j = 1; j <= n; j++) { const ok = similar(heard[i-1], expect[j-1]);
+      let best = D[i-1][j-1] + (ok ? 0 : 1), b = ok ? 3 : 4;
+      if (D[i-1][j] + INS < best) { best = D[i-1][j] + INS; b = 1; }
+      if (D[i][j-1] + DEL < best) { best = D[i][j-1] + DEL; b = 2; }
+      D[i][j] = best; B[i][j] = b; } }
+  let j = 0, bc = Infinity; for (let k = 0; k <= n; k++) if (D[m][k] < bc - 1e-9) { bc = D[m][k]; j = k; }
+  const st = new Array(n).fill(''); let i = m;
+  while (i > 0 || j > 0) { const b = B[i][j]; if (b === 3) { st[j-1] = 'ok'; i--; j--; } else if (b === 4) { i--; j--; } else if (b === 1) i--; else j--; }
+  return st;
+}
+// a word counts as said when the latest phrase the recogniser heard matches it, among the words of the last few seconds
+function markHeard(text){
+  const heard = toks(text || ''); if (!heard.length || !ctx) return;
+  const T = ctx.currentTime - t0 - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
+  const set = words.filter(w => (wordsOnly || w.narr) && w.s <= T + 1 && w.e >= T - 12), exp = [], own = [];
+  if (!set.length) return;
+  set.forEach((w, k) => toks(w.text).forEach(t => { exp.push(t); own.push(k); }));
+  align(heard, exp, true).forEach((s, k) => { if (s !== 'ok') return; const w = set[own[k]];
+    if (!w.heard) { w.heard = true; if (w.st === 'off' || w.st === 'miss') w.st = 'ok'; } });
+}
+
+// ---------- play
+$('go').onclick = async () => {
+  if (playing) { finish(); return; }
+  if (testing) $('test').click();
+  // dictation has to start straight from the click, before anything is awaited
+  if (dict) dict.start({language: 'he'}).catch(e => { if (wordsOnly && playing) say(e && e.code === 'not_granted' ? '<b>לא ניתנה הרשאה לזיהוי דיבור.</b> אפשר להפעיל אותה מתפריט ההרשאות של הדף.' : WORDS_ONLY.replace('ולכן נבדקות רק המילים', 'וגם זיהוי המילים לא נפתח כרגע')); });
+  getCtx(); ctx.resume();
+  wordsOnly = false;
+  if (!(await openMic(!!dict))) { if (!dict) return; wordsOnly = true; say(WORDS_ONLY); }
+  if (!S.bufs) { await decode(S); if (!S.bufs) return; }
+  words.forEach(w => { w.st = 'p'; w.fr = w.vo = w.good = 0; w.heard = false; }); frames = []; heardText = ''; partial = '';
+  $('result').hidden = true; playing = true; $('goText').textContent = 'עצור'; $('menu').querySelectorAll('button').forEach(b => b.disabled = true); $('test').disabled = true;
+  if (!dict) startWSR();
+  // 3-second count-in: also measures how quiet the room is
+  const pre = 3; t0 = ctx.currentTime + pre;
+  accG = ctx.createGain(); guideG = ctx.createGain(); accG.connect(master); guideG.connect(master); setVol();
+  srcs = S.bufs.map((b, k) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(k ? guideG : accG); s.start(t0); return s; });
+  srcs[0].onended = () => playing && finish();
+  if ($('rec').checked && !wordsOnly) startRec(pre);
+  const cal = [];
+  tick = setInterval(() => {
+    const L = wordsOnly ? {rms: 0, midi: null, v: false} : listen(); lastLive = L;
+    const now = ctx.currentTime - t0;
+    if (now < -0.2) { cal.push(L.rms); floor = Math.max(0.002, median(cal)); }
+    $('count').textContent = now < 0 ? Math.ceil(-now) : '';
+    const lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.05, ut = now - lat;
+    if (now < 0) return;
+    // between lines nobody should sing: what the mic hears then is the music coming back from the speakers
+    const expect = words.some(w => ut > w.s - 0.4 && ut < w.e + 0.5);
+    if (!expect && !L.v) floor = floor * 0.97 + L.rms * 0.03;
+    else if (!expect) floor = floor * 0.995 + L.rms * 0.005;
+    frames.push({t: ut, m: L.midi, v: L.v});
+    for (const w of words) {
+      if (w.st !== 'p' && w.st !== 'now') continue;
+      if (ut >= w.s - 0.15 && ut <= w.e + 0.25) { w.fr++; if (L.v) { w.vo++; if (w.note == null || (L.midi != null && Math.abs(fold(L.midi, w.note)) <= 1.75)) w.good++; } }
+      if (ut > w.e + 0.25) grade(w);
+    }
+  }, 30);
+  const draw = () => { if (!playing) return; const now = ctx.currentTime - t0; renderLyrics(now); drawLane(now); meter(); raf = requestAnimationFrame(draw); };
+  raf = requestAnimationFrame(draw);
+};
+const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] || 0; };
+function grade(w){
+  if (wordsOnly) { w.st = w.heard ? 'ok' : 'miss'; return; }
+  const vf = w.fr ? w.vo / w.fr : 0;
+  // when the recogniser is not giving any words back (no internet, blocked), hearing the voice on time is enough
+  if (w.narr) w.st = w.heard ? 'ok' : vf >= 0.2 ? (wsr && heardText.trim() ? 'off' : 'ok') : 'miss';
+  else w.st = vf >= 0.2 ? (w.good / Math.max(1, w.vo) >= 0.35 ? 'ok' : 'off') : 'miss';
+}
+const pts = w => w.st === 'ok' ? 100 : w.st === 'off' ? 55 : 0;
+function finish(){
+  if (!playing) return; playing = false;
+  clearInterval(tick); cancelAnimationFrame(raf);
+  srcs.forEach(s => { s.onended = null; try { s.stop(); } catch(e) {} });
+  stopRec();
+  const now = ctx.currentTime - t0;
+  words.forEach(w => { if (w.s < now - 0.3 && (w.st === 'p' || w.st === 'now')) grade(w); });
+  if (wsr) { try { wsr.onend = null; wsr.stop(); } catch(e) {} wsr = null; }
+  if (dict) dict.stop().catch(() => {});
+  const done = words.filter(w => w.st !== 'p' && w.st !== 'now');
+  const pct = done.length ? Math.round(done.reduce((a, w) => a + pts(w), 0) / done.length) : 0;
+  $('goText').textContent = 'התחל לשיר'; $('menu').querySelectorAll('button').forEach(b => b.disabled = false); $('test').disabled = false;
+  $('count').textContent = ''; $('hear').textContent = 'מיקרופון כבוי'; $('hear').className = 'hear';
+  $('score').firstChild.nodeValue = pct + '%';
+  const ok = done.filter(w => w.st === 'ok').length, off = done.filter(w => w.st === 'off').length, miss = done.filter(w => w.st === 'miss').length;
+  $('resTitle').textContent = !done.length ? 'עצרת לפני שהתחלנו' : pct >= 90 ? 'מושלם! אתה מוכן להופעה' : pct >= 70 ? 'יפה מאוד!' : pct >= 45 ? 'בכיוון הנכון, עוד קצת תרגול' : 'בוא ננסה שוב';
+  $('resText').textContent = done.length ? `${ok} מילים בדיוק, ${off} מילים ששמעתי אבל הצליל לא היה מדויק, ${miss} מילים שלא שמעתי.` + (done.length < words.length ? ' (עצרת באמצע, אז נבדק רק החלק ששרת)' : '') : '';
+  const box = $('resLines'); box.innerHTML = '';
+  S.lines.forEach((l, li) => { const lw = words.filter(w => w.li === li); if (!lw.some(w => done.includes(w))) return;
+    const d = document.createElement('div'); lw.forEach(w => { const sp = document.createElement('span'); sp.className = 'w ' + (w.st === 'now' ? 'p' : w.st); sp.textContent = w.text; d.appendChild(sp); }); box.appendChild(d); });
+  $('meter').querySelector('i').style.width = 0; $('meter').classList.remove('on'); $('points').textContent = '';
+  $('result').hidden = false; shown = ''; renderLyrics(0); drawLane(0);
+  $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+$('dl').onclick = e => { if (!(window.claude && window.claude.use) || !lastBlob) return; e.preventDefault();
+  window.claude.use('downloads').then(d => d ? d.save({filename: $('dl').download, data: lastBlob}) : say('<b>כאן אי אפשר לשמור קבצים.</b> נגנו את ההקלטה בנגן, או השתמשו בקובץ בכרום.')).catch(() => {}); };
+$('again').onclick = () => { $('result').hidden = true; window.scrollTo({top: 0, behavior: 'smooth'}); };
+$('nextSong').onclick = () => { load((S.i + 1) % SONGS.length); window.scrollTo({top: 0, behavior: 'smooth'}); };
+
+// ---------- microphone test: shows the level and the note you sing, before the song
+$('test').onclick = async () => {
+  if (testing) { testing = false; clearInterval(tick); $('test').textContent = 'בדיקת מיקרופון'; $('hear').textContent = 'מיקרופון כבוי'; $('hear').className = 'hear'; $('meter').querySelector('i').style.width = 0; return; }
+  getCtx(); ctx.resume(); if (!(await openMic(!!dict))) { if (dict) say(WORDS_ONLY); return; }
+  testing = true; $('test').textContent = 'סיום בדיקה'; floor = 0.004;
+  tick = setInterval(() => { lastLive = listen(); meter(true); }, 40);
+};
+function meter(test){
+  const L = lastLive, m = $('meter'), lvl = Math.min(1, Math.sqrt(L.rms) * 3.2);
+  m.querySelector('i').style.width = (lvl * 100) + '%'; m.classList.toggle('on', L.v);
+  const h = $('hear'); h.className = 'hear' + (L.v ? ' on' : '');
+  if (wordsOnly && !test) { h.textContent = 'מקשיב למילים…'; h.className = 'hear on'; }
+  else h.textContent = L.v ? (test && L.midi != null ? 'שומע אותך ♪ ' + noteName(L.midi) : 'שומע אותך') : (test ? 'שירו משהו…' : 'מקשיב…');
+  if (!test) { const done = words.filter(w => w.st !== 'p' && w.st !== 'now'); $('points').textContent = done.length ? Math.round(done.reduce((a, w) => a + pts(w), 0) / done.length) + '%' : ''; }
+}
+const NN = ['דו','דו#','רה','רה#','מי','פה','פה#','סול','סול#','לה','לה#','סי'];
+const noteName = m => NN[((Math.round(m) % 12) + 12) % 12];
+
+// ---------- recording: your voice and the music, together
+function startRec(pre){
+  if (!window.MediaRecorder) { say('<b>הדפדפן הזה לא יודע להקליט.</b> פתחו את הקובץ בכרום או באדג׳.'); return; }
+  const type = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  try { recorder = new MediaRecorder(recDest.stream, type ? {mimeType: type} : undefined); } catch(e) { recorder = null; say('<b>ההקלטה לא הצליחה להתחיל</b> (' + e.name + ').'); return; }
+  chunks = []; recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'}); if (!blob.size) return;
+    if (recUrl) URL.revokeObjectURL(recUrl); recUrl = URL.createObjectURL(blob);
+    $('recAudio').src = recUrl; $('recBox').hidden = false;
+    lastBlob = blob; const d = $('dl'); d.href = recUrl; d.download = 'הקלטה - שיר ' + S.num + (blob.type.includes('mp4') ? '.m4a' : '.webm'); d.hidden = false;
+  };
+  setTimeout(() => { if (playing && recorder && recorder.state === 'inactive') recorder.start(500); }, Math.max(0, pre * 1000 - 300));
+}
+function stopRec(){ if (recorder && recorder.state === 'recording') recorder.stop(); else if (!$('rec').checked) { $('recBox').hidden = true; $('dl').hidden = true; } }
+
+// ---------- lyrics
+let shown = '';
+function renderLyrics(now){
+  const L = S.lines;
+  let ci = -1; L.forEach((l, k) => { if (now >= l.t - 0.25) ci = k; });
+  let cur = ci >= 0 && now <= L[ci].e + 0.6 ? ci : -1;
+  const next = L.findIndex(l => l.t - 0.25 > now);
+  const key = cur + '|' + next + '|' + (now < 0 ? 'pre' : '');
+  if (key !== shown) {
+    shown = key; const box = $('lyr'); box.innerHTML = '';
+    const tag = l => { const t = document.createElement('div'); t.className = 'tag ' + (l.kind === 'narr' ? 'narr' : 'sing'); t.textContent = l.kind === 'narr' ? 'מספר — מדברים' : 'שרים'; return t; };
+    if (cur >= 0) { box.appendChild(tag(L[cur])); const d = document.createElement('div'); d.className = 'cur';
+      words.filter(w => w.li === cur).forEach(w => { const sp = document.createElement('span'); sp.className = 'w p'; sp.textContent = w.text; w.el = sp; d.appendChild(sp); }); box.appendChild(d); }
+    else { const g = document.createElement('div'); g.className = 'gapmsg'; g.textContent = now < 0 && playing ? 'מתכוננים…' : (next >= 0 && playing ? '♪ מוזיקה — עוד רגע ממשיכים' : (playing ? '♪' : 'לחצו "התחל לשיר"')); box.appendChild(g);
+      if (next >= 0) { box.appendChild(tag(L[next])); const n = document.createElement('div'); n.className = 'cur'; n.style.color = 'var(--muted)'; n.textContent = L[next].text; box.appendChild(n); } }
+    if (cur >= 0 && next >= 0) { const n = document.createElement('div'); n.className = 'nxt'; n.textContent = L[next].text; box.appendChild(n); }
+  }
+  if (cur >= 0) words.forEach(w => { if (w.li !== cur || !w.el) return;
+    const lat = ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.05 : 0;
+    let c = w.st; if (c === 'p' && playing && now >= w.s && now <= w.e + 0.25) { c = 'now'; if (w.fr > 2 && w.vo / w.fr > 0.3 && (w.narr || w.good / Math.max(1, w.vo) > 0.35)) c += ' hot'; }
+    const cls = 'w ' + c; if (w.el.className !== cls) w.el.className = cls; });
+}
+
+// ---------- the note lane: melody bars come from the left, your voice is drawn at the line on the right
+const cv = $('lane'), g2 = cv.getContext('2d');
+function drawLane(now){
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, W, H);
+  const nowX = W * 0.8, pps = Math.max(110, W / 6.5), pad = 14;
+  const X = t => nowX - (t - now) * pps, Y = m => H - pad - (m - S.lo) / (S.hi - S.lo) * (H - 2 * pad);
+  g2.strokeStyle = 'rgba(246,234,208,.08)'; g2.lineWidth = 1;
+  for (let m = Math.ceil(S.lo); m <= S.hi; m++) { g2.beginPath(); g2.moveTo(0, Y(m)); g2.lineTo(W, Y(m)); g2.stroke(); }
+  const vis = t => X(t) > -50 && X(t) < W + 200;
+  // spoken lines: a band instead of notes
+  S.lines.forEach(l => { if (l.kind !== 'narr' || !(vis(l.t) || vis(l.e) || (X(l.e) < 0 && X(l.t) > W))) return;
+    const x1 = X(l.e), x2 = X(l.t); g2.fillStyle = 'rgba(140,120,200,.22)'; g2.fillRect(x1, pad, x2 - x1, H - 2 * pad);
+    g2.fillStyle = 'rgba(230,220,255,.8)'; g2.font = '15px "Suez One", serif'; g2.textAlign = 'right'; g2.fillText('מדברים', Math.min(x2, W) - 8, pad + 18); });
+  words.forEach(w => { if (w.note == null || !(vis(w.s) || vis(w.e))) return;
+    const x1 = X(w.e), x2 = X(w.s), y = Y(w.note);
+    g2.fillStyle = w.st === 'ok' ? '#5fbf63' : w.st === 'off' ? '#e0a63a' : w.st === 'miss' ? '#b3231d' : '#e8b93a';
+    g2.beginPath(); g2.roundRect ? g2.roundRect(x1, y - 7, Math.max(6, x2 - x1 - 3), 14, 7) : g2.rect(x1, y - 7, Math.max(6, x2 - x1 - 3), 14); g2.fill();
+    if (x2 - x1 > 30) { g2.fillStyle = '#2a1a0c'; g2.font = '600 12px "Frank Ruhl Libre", serif'; g2.textAlign = 'right'; g2.fillText(w.text, x2 - 8, y + 4); } });
+  // your voice: each point folded to the octave of the note it is aiming at
+  let last = null; g2.lineWidth = 4; g2.lineCap = 'round';
+  for (let k = Math.max(0, frames.length - 400); k < frames.length; k++) {
+    const f = frames[k]; if (f.m == null || X(f.t) > W) { last = null; continue; }
+    const w = words.find(w => w.note != null && f.t >= w.s - 0.15 && f.t <= w.e + 0.25);
+    const ref = w ? w.note : (S.lo + S.hi) / 2; const d = fold(f.m, ref); const y = Y(Math.max(S.lo, Math.min(S.hi, ref + d))), x = X(f.t);
+    g2.strokeStyle = w && Math.abs(d) <= 1.75 ? '#8fe39a' : '#ffffff';
+    if (last && x - last[0] < 20 && x > last[0]) { g2.beginPath(); g2.moveTo(last[0], last[1]); g2.lineTo(x, y); g2.stroke(); }
+    else { g2.beginPath(); g2.arc(x, y, 2, 0, 7); g2.stroke(); }
+    last = [x, y];
+  }
+  g2.strokeStyle = 'rgba(246,234,208,.85)'; g2.lineWidth = 2; g2.beginPath(); g2.moveTo(nowX, 0); g2.lineTo(nowX, H); g2.stroke();
+}
+window.addEventListener('resize', () => S && drawLane(playing ? ctx.currentTime - t0 : 0));
+let start = 0; try { start = +localStorage.getItem('karaSong') || 0; } catch(e) {}
+load(Math.min(start, SONGS.length - 1));
+// ask for the microphone as soon as the page opens, so the permission is settled before singing
+if (!micProblem() && !window.claude && !inFrame) openMic().then(ok => { if (ok && !playing && !testing) { $('hear').textContent = 'המיקרופון מוכן ✓'; $('hear').className = 'hear on'; } });
+})();
+</script>
+
+</body>
+</html>
