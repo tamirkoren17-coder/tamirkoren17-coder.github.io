@@ -56,7 +56,6 @@ button:focus-visible,.toggle:focus-within,input[type=range]:focus-visible{outlin
 .fsc[hidden]{display:none}
 .fsc .cbg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(24px) brightness(.7)}
 .fsc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.fsc img.fill{object-fit:cover}
 .fsc .cap{position:absolute;inset-inline:0;bottom:max(20px,env(safe-area-inset-bottom,0px));text-align:center;font:400 clamp(24px,3.4vw,50px)/1.2 "Suez One",serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px rgba(30,18,8,.75)}
 .fsc .count{position:absolute;inset:0}
 .fsc .skip{position:absolute;top:max(14px,env(safe-area-inset-top,0px));inset-inline-start:16px;z-index:1}
@@ -169,7 +168,7 @@ audio.rec{width:100%;max-width:460px}
 </div>
 <script>
 (() => {
-  const SALT = Uint8Array.from(atob('j6ZH3qg2JjiEScmjLCKb8g=='), c => c.charCodeAt(0)), ITER = 250000;
+  const SALT = Uint8Array.from(atob('L3Ag+6RtDd7dEqKsoEjAVw=='), c => c.charCodeAt(0)), ITER = 250000;
   let key = null, done;
   window.__unlock = new Promise(r => done = r);
   const b64 = s => { const t = atob(s.trim()); const a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
@@ -223,8 +222,7 @@ function getCtx(){
 function setVol(){ if (!ctx) return; master.gain.value = $('vol').value / 100; if (guideG) { const g = $('guide').value / 100; guideG.gain.value = g; accG.gain.value = 1 - g; } }
 $('vol').oninput = setVol; $('guide').oninput = setVol;
 function showCover(on){ $('cover').hidden = !on; document.body.classList.toggle('covering', on); }
-function fitFs(){ const im = $('fscImg'); if (im.naturalWidth) im.classList.toggle('fill', Math.abs(Math.log((innerWidth / innerHeight) / (im.naturalWidth / im.naturalHeight))) < 0.22); }
-function showFs(on){ const f = $('fsc'); if (on && f.hidden) { $('fscImg').src = S.cover; $('fscBg').style.backgroundImage = `url("${S.cover}")`; $('fscCap').textContent = 'שיר ' + S.num + ' — ' + S.title; } f.hidden = !on; if (on) fitFs(); }
+function showFs(on){ const f = $('fsc'); if (on && f.hidden) { $('fscImg').src = S.cover; $('fscBg').style.backgroundImage = `url("${S.cover}")`; $('fscCap').textContent = 'שיר ' + S.num + ' — ' + S.title; } f.hidden = !on; }
 async function load(i){
   S = SONGS[i]; S.i = i;
   $('coverImg').src = S.cover; $('coverImg').alt = 'הציור של הכיתה לשיר ' + S.num; $('coverCap').textContent = 'שיר ' + S.num + ' — ' + S.title; showCover(true);
@@ -564,7 +562,7 @@ function drawLane(now){
 window.addEventListener('resize', () => S && drawLane(playing ? ctx.currentTime - t0 : 0));
 let start = 0; try { start = +localStorage.getItem('karaSong') || 0; } catch(e) {}
 load(Math.min(start, SONGS.length - 1));
-$('fscImg').addEventListener('load', fitFs); window.addEventListener('resize', fitFs); $('fscStop').onclick = () => finish();
+$('fscStop').onclick = () => finish();
 // ask for the microphone as soon as the page opens, so the permission is settled before singing
 function wordMode(){ return $('wordMode').checked; }
 function applyMode(){ document.body.classList.toggle('wm', wordMode()); shown = ''; if (S && !playing) { renderLyrics(0); drawLane(0); }
