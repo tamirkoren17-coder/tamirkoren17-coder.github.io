@@ -51,6 +51,15 @@ button:focus-visible,.toggle:focus-within,input[type=range]:focus-visible{outlin
 .cover img{display:block;width:100%;max-height:min(58vh,620px);object-fit:contain}
 .cover .cap{position:absolute;inset-inline:0;bottom:0;padding:10px 14px;font:400 clamp(16px,2vw,22px)/1.2 "Suez One",serif;color:#fff;background:linear-gradient(transparent,rgba(30,18,8,.75))}
 .covering .lane{display:none}
+/* full-screen title card while counting in */
+.fsc{position:fixed;inset:0;z-index:20;background:#1a1009;display:grid;place-items:center}
+.fsc[hidden]{display:none}
+.fsc .cbg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(24px) brightness(.7)}
+.fsc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fsc img.fill{object-fit:cover}
+.fsc .cap{position:absolute;inset-inline:0;bottom:max(20px,env(safe-area-inset-bottom,0px));text-align:center;font:400 clamp(24px,3.4vw,50px)/1.2 "Suez One",serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px rgba(30,18,8,.75)}
+.fsc .count{position:absolute;inset:0}
+.fsc .skip{position:absolute;top:max(14px,env(safe-area-inset-top,0px));inset-inline-start:16px;z-index:1}
 .lyr{margin-top:14px;min-height:clamp(120px,15vw,160px)}
 .tag{display:inline-block;font:13px/1 "Suez One",serif;color:#fff;background:var(--muted);border-radius:10px;padding:4px 10px;margin-bottom:6px}
 .tag.narr{background:#5b4a8a}.tag.sing{background:var(--red)}
@@ -119,7 +128,7 @@ audio.rec{width:100%;max-width:460px}
       <h2 id="songTitle"></h2>
       <div class="live"><span class="hear" id="hear">מיקרופון כבוי</span><div class="meter" id="meter"><i></i></div><span class="points" id="points"></span></div>
     </div>
-    <div class="cover" id="cover"><img id="coverImg" alt=""><div class="cap" id="coverCap"></div><div class="count" id="count"></div></div>
+    <div class="cover" id="cover"><img id="coverImg" alt=""><div class="cap" id="coverCap"></div></div>
     <div class="lane"><canvas id="lane"></canvas></div>
     <div class="lyr" id="lyr" aria-live="polite"></div>
     <div class="legend"><span class="lg-pitch"><span><b class="g">ירוק</b> בזמן ובגובה הצליל</span> <span><b class="a">כתום</b> שמעתי, הצליל לא מדויק</span> <span><b class="r">אדום</b> לא שמעתי</span> <span><b>פסים זהובים</b> המנגינה · <b>קו</b> הקול שלך</span></span><span class="lg-words"><span>המילים מוסתרות ומופיעות אחרי שאומרים אותן:</span> <span><b class="g">ירוק</b> אמרת נכון</span> <span><b class="r">אדום</b> לא שמעתי את המילה</span></span></div>
@@ -148,6 +157,7 @@ audio.rec{width:100%;max-width:460px}
   </section>
   <div class="credits" id="credits"></div>
 </div>
+<div class="fsc" id="fsc" hidden><div class="cbg" id="fscBg"></div><img id="fscImg" alt=""><div class="cap" id="fscCap"></div><div class="count" id="count"></div><button class="btn ghost skip" id="fscStop">עצור</button></div>
 <div id="gate" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#3a2616;padding:16px">
   <form id="gateForm" style="background:#f6ead0;border-radius:8px;padding:28px 26px;max-width:380px;width:100%;text-align:center;font-family:'Suez One',serif">
     <div style="font-size:26px;color:#6e1210;margin-bottom:6px">קריוקי המגנה כרטה</div>
@@ -159,7 +169,7 @@ audio.rec{width:100%;max-width:460px}
 </div>
 <script>
 (() => {
-  const SALT = Uint8Array.from(atob('lsdCQwTbCiMzf6QjdEg2eQ=='), c => c.charCodeAt(0)), ITER = 250000;
+  const SALT = Uint8Array.from(atob('j6ZH3qg2JjiEScmjLCKb8g=='), c => c.charCodeAt(0)), ITER = 250000;
   let key = null, done;
   window.__unlock = new Promise(r => done = r);
   const b64 = s => { const t = atob(s.trim()); const a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
@@ -213,6 +223,8 @@ function getCtx(){
 function setVol(){ if (!ctx) return; master.gain.value = $('vol').value / 100; if (guideG) { const g = $('guide').value / 100; guideG.gain.value = g; accG.gain.value = 1 - g; } }
 $('vol').oninput = setVol; $('guide').oninput = setVol;
 function showCover(on){ $('cover').hidden = !on; document.body.classList.toggle('covering', on); }
+function fitFs(){ const im = $('fscImg'); if (im.naturalWidth) im.classList.toggle('fill', Math.abs(Math.log((innerWidth / innerHeight) / (im.naturalWidth / im.naturalHeight))) < 0.22); }
+function showFs(on){ const f = $('fsc'); if (on && f.hidden) { $('fscImg').src = S.cover; $('fscBg').style.backgroundImage = `url("${S.cover}")`; $('fscCap').textContent = 'שיר ' + S.num + ' — ' + S.title; } f.hidden = !on; if (on) fitFs(); }
 async function load(i){
   S = SONGS[i]; S.i = i;
   $('coverImg').src = S.cover; $('coverImg').alt = 'הציור של הכיתה לשיר ' + S.num; $('coverCap').textContent = 'שיר ' + S.num + ' — ' + S.title; showCover(true);
@@ -399,7 +411,8 @@ $('go').onclick = async () => {
     if (!calDone && since > 3.3) { calDone = true; if (calR.length) { const q = [...calR].sort((a, b) => a - b); leak = q[Math.floor(q.length * 0.9)]; } }
     if (since > 3.4 && now < -0.1) { quiet.push(L.rms); floor = Math.max(0.002, median(quiet)); }
     if (now >= 0 && !$('cover').hidden) showCover(false);
-    const cnt = $('count'); cnt.textContent = now >= 0 ? '' : since < 3.2 && !wordsOnly ? 'ששש… רגע של שקט' : Math.ceil(-now); cnt.style.fontSize = since < 3.2 && now < 0 ? '30px' : '';
+    showFs(now < 0);
+    const cnt = $('count'); cnt.textContent = now >= 0 ? '' : since < 3.2 && !wordsOnly ? 'ששש… רגע של שקט' : Math.ceil(-now); cnt.style.fontSize = since < 3.2 && now < 0 ? 'clamp(30px,4.4vw,60px)' : '';
     const lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.05, ut = now - lat;
     if (now < 0) return;
     // between lines nobody should sing: what the mic hears then is the music coming back from the speakers
@@ -447,7 +460,7 @@ function finish(){
   S.lines.forEach((l, li) => { const lw = words.filter(w => w.li === li); if (!lw.some(w => done.includes(w))) return;
     const d = document.createElement('div'); lw.forEach(w => { const sp = document.createElement('span'); sp.className = 'w ' + (w.st === 'now' ? 'p' : w.st); sp.textContent = w.text; d.appendChild(sp); }); box.appendChild(d); });
   $('meter').querySelector('i').style.width = 0; $('meter').classList.remove('on'); $('points').textContent = '';
-  showCover(true); $('count').textContent = '';
+  showCover(true); showFs(false); $('count').textContent = '';
   $('result').hidden = false; shown = ''; renderLyrics(0); drawLane(0);
   $('result').scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
@@ -551,6 +564,7 @@ function drawLane(now){
 window.addEventListener('resize', () => S && drawLane(playing ? ctx.currentTime - t0 : 0));
 let start = 0; try { start = +localStorage.getItem('karaSong') || 0; } catch(e) {}
 load(Math.min(start, SONGS.length - 1));
+$('fscImg').addEventListener('load', fitFs); window.addEventListener('resize', fitFs); $('fscStop').onclick = () => finish();
 // ask for the microphone as soon as the page opens, so the permission is settled before singing
 function wordMode(){ return $('wordMode').checked; }
 function applyMode(){ document.body.classList.toggle('wm', wordMode()); shown = ''; if (S && !playing) { renderLyrics(0); drawLane(0); }
