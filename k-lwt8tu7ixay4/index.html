@@ -149,7 +149,7 @@ audio.rec{width:100%;max-width:460px}
 </div>
 <script>
 (() => {
-  const SALT = Uint8Array.from(atob('maSMJqb8aDZnldLC/XPQXA=='), c => c.charCodeAt(0)), ITER = 250000;
+  const SALT = Uint8Array.from(atob('cxPYuJAzD9YrsSZY5e91yw=='), c => c.charCodeAt(0)), ITER = 250000;
   let key = null, done;
   window.__unlock = new Promise(r => done = r);
   const b64 = s => { const t = atob(s.trim()); const a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
@@ -174,6 +174,7 @@ const SONGS = await window.__unlock;
 const $ = id => document.getElementById(id);
 let S = null, ctx = null, master, guideG, accG, recDest, mic = null, micSrc = null, analyser = null, buf = null;
 let playing = false, t0 = 0, srcs = [], frames = [], words = [], tick = 0, raf = 0, recorder = null, chunks = [], recUrl = '';
+let gate = null, musicAn = null, mbuf = null, menv = [], calR = [], calibrating = false, leak = 0, quietNow = false;
 let floor = 0.004, testing = false, lastLive = {v: false, midi: null, rms: 0};
 
 function say(html){ const n = $('note'); if (!html) { n.hidden = true; return; } n.innerHTML = html; n.hidden = false; }
@@ -236,7 +237,8 @@ async function openMic(quiet){
   const p = micProblem(); if (p) { if (!quiet) say(p); return false; }
   if (mic) return true;
   try {
-    mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: false}});
+    // the browser's own filters: remove the song coming back from the speakers, and steady room noise
+    mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: false, voiceIsolation: true, channelCount: 1}});
   } catch(e) {
     mic = null;
     if (quiet) return false;
@@ -250,9 +252,21 @@ async function openMic(quiet){
   say('');
   const c = getCtx();
   micSrc = c.createMediaStreamSource(mic);
+  // for listening: only the band where a voice lives (cuts the bass and drums of the song and room rumble)
+  const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 130; hp.Q.value = 0.8;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
   analyser = c.createAnalyser(); analyser.fftSize = 2048; buf = new Float32Array(analyser.fftSize);
-  micSrc.connect(analyser);
-  const mg = c.createGain(); mg.gain.value = 1.6; micSrc.connect(mg); mg.connect(recDest);
+  micSrc.connect(hp); hp.connect(lp); lp.connect(analyser);
+  // for the recording: low cut, a gate that closes when you are not singing, then an even level
+  const rhp = c.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 90;
+  gate = c.createGain(); gate.gain.value = 0.15;
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -26; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
+  const mg = c.createGain(); mg.gain.value = 1.8;
+  micSrc.connect(rhp); rhp.connect(gate); gate.connect(comp); comp.connect(mg); mg.connect(recDest);
+  // what the speakers are playing right now, to tell the song coming back apart from your voice
+  musicAn = c.createAnalyser(); musicAn.fftSize = 2048; mbuf = new Float32Array(musicAn.fftSize);
+  const mhp = c.createBiquadFilter(); mhp.type = 'highpass'; mhp.frequency.value = 130; const mlp = c.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 3800;
+  master.connect(mhp); mhp.connect(mlp); mlp.connect(musicAn);
   return true;
 }
 // pitch of the voice: YIN on the latest 2048 samples
@@ -267,9 +281,17 @@ function listen(){
       if (t >= tmin && best < 0 && d[t] < 0.22) best = t; if (best > 0 && t > best && d[t] < d[best]) best = t; if (best > 0 && d[t] > d[best] && t > best + 2) break; }
     if (best < 0) { best = tmin; for (let t = tmin; t <= tmax; t++) if (d[t] < d[best]) best = t; }
     conf = 1 - d[best];
-    if (conf > 0.55 && best > 1 && best < tmax) { const a = d[best-1], b = d[best], c = d[best+1], den = a - 2*b + c; const tt = best + (den > 1e-9 ? 0.5 * (a - c) / den : 0); midi = 69 + 12 * Math.log2(sr / tt / 440); }
+    if (conf > 0.65 && best > 1 && best < tmax) { const a = d[best-1], b = d[best], c = d[best+1], den = a - 2*b + c; const tt = best + (den > 1e-9 ? 0.5 * (a - c) / den : 0); midi = 69 + 12 * Math.log2(sr / tt / 440); }
   }
-  const voiced = rms > Math.max(0.008, floor * 2.6);
+  // how loud the song is right now (the last ~0.35 s, since the sound needs a moment to come back from the speakers)
+  musicAn.getFloatTimeDomainData(mbuf); let me = 0; for (let j = 0; j < mbuf.length; j++) me += mbuf[j] * mbuf[j];
+  menv.push(Math.sqrt(me / mbuf.length)); if (menv.length > 12) menv.shift(); const mEnv = Math.max(...menv);
+  // how much of the song reaches the mic: measured in the quiet test before the song, and kept up to date between lines
+  if (calibrating && mEnv > 0.004) calR.push(rms / mEnv);
+  else if (playing && quietNow && mEnv > 0.004) { const r = rms / mEnv; if (r > leak) leak = leak * 0.93 + r * 0.07; }
+  const thr = Math.max(0.008, floor * 2.2, leak * mEnv * 1.5);
+  const voiced = rms > thr && (midi != null || rms > thr * 1.6);
+  if (gate) gate.gain.setTargetAtTime(voiced || testing ? 1 : 0.12, ctx.currentTime, voiced ? 0.01 : 0.12);
   return {rms, midi: voiced ? midi : null, v: voiced};
 }
 const fold = (m, target) => { let d = (m - target) % 12; if (d > 6) d -= 12; if (d < -6) d += 12; return d; };
@@ -334,25 +356,33 @@ $('go').onclick = async () => {
   wordsOnly = false;
   if (!(await openMic(!!dict))) { if (!dict) return; wordsOnly = true; say(WORDS_ONLY); }
   if (!S.bufs) { await decode(S); if (!S.bufs) return; }
+  menv = []; calR = []; leak = 0; quietNow = false; floor = 0.004;
   words.forEach(w => { w.st = 'p'; w.fr = w.vo = w.good = 0; w.heard = false; }); frames = []; heardText = ''; partial = '';
   $('result').hidden = true; playing = true; $('goText').textContent = 'עצור'; $('menu').querySelectorAll('button').forEach(b => b.disabled = true); $('test').disabled = true;
   if (!dict) startWSR();
-  // 3-second count-in: also measures how quiet the room is
-  const pre = 3; t0 = ctx.currentTime + pre;
+  // before the song: 3 seconds of the music while you stay quiet, to learn how much of it the mic picks up; then 2, 1
+  const pre = 5, c0 = ctx.currentTime; t0 = c0 + pre;
   accG = ctx.createGain(); guideG = ctx.createGain(); accG.connect(master); guideG.connect(master); setVol();
+  if (!wordsOnly) { const cs = ctx.createBufferSource(), cg = ctx.createGain(); cs.buffer = S.bufs[0]; cs.connect(cg); cg.connect(master);
+    cg.gain.setValueAtTime(0, c0 + 0.1); cg.gain.linearRampToValueAtTime(1, c0 + 0.2); cg.gain.setValueAtTime(1, c0 + 2.9); cg.gain.linearRampToValueAtTime(0, c0 + 3.1);
+    cs.start(c0 + 0.1, S.cal || 0, 3.1); }
+  let calDone = false; const quiet = [];
   srcs = S.bufs.map((b, k) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(k ? guideG : accG); s.start(t0); return s; });
   srcs[0].onended = () => playing && finish();
   if ($('rec').checked && !wordsOnly) startRec(pre);
-  const cal = [];
   tick = setInterval(() => {
+    const since = ctx.currentTime - c0;
+    calibrating = !wordsOnly && since > 0.5 && since < 3.15;
     const L = wordsOnly ? {rms: 0, midi: null, v: false} : listen(); lastLive = L;
     const now = ctx.currentTime - t0;
-    if (now < -0.2) { cal.push(L.rms); floor = Math.max(0.002, median(cal)); }
-    $('count').textContent = now < 0 ? Math.ceil(-now) : '';
+    if (!calDone && since > 3.3) { calDone = true; if (calR.length) { const q = [...calR].sort((a, b) => a - b); leak = q[Math.floor(q.length * 0.9)]; } }
+    if (since > 3.4 && now < -0.1) { quiet.push(L.rms); floor = Math.max(0.002, median(quiet)); }
+    const cnt = $('count'); cnt.textContent = now >= 0 ? '' : since < 3.2 && !wordsOnly ? 'ששש… רגע של שקט' : Math.ceil(-now); cnt.style.fontSize = since < 3.2 && now < 0 ? '30px' : '';
     const lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.05, ut = now - lat;
     if (now < 0) return;
     // between lines nobody should sing: what the mic hears then is the music coming back from the speakers
     const expect = words.some(w => ut > w.s - 0.4 && ut < w.e + 0.5);
+    quietNow = !expect;
     if (!expect && !L.v) floor = floor * 0.97 + L.rms * 0.03;
     else if (!expect) floor = floor * 0.995 + L.rms * 0.005;
     frames.push({t: ut, m: L.midi, v: L.v});
