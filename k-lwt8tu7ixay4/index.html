@@ -61,6 +61,10 @@ button:focus-visible,.toggle:focus-within,input[type=range]:focus-visible{outlin
 .w.off{color:var(--amber)}
 .w.miss{color:var(--red);border-bottom:4px dotted var(--red)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--muted)}
+.wm .lane{display:none}
+.wm .w.p,.wm .w.now{color:transparent;border-bottom:3px dashed #b9a27a;user-select:none}
+.wm .w.now{border-bottom:3px solid var(--gold)}
+.lg-words{display:none}.wm .lg-words{display:contents}.wm .lg-pitch{display:none}
 .legend b{font-family:"Suez One",serif;font-weight:400}
 .legend .g{color:var(--green)}.legend .a{color:var(--amber)}.legend .r{color:var(--red)}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -113,11 +117,12 @@ audio.rec{width:100%;max-width:460px}
     </div>
     <div class="lane"><canvas id="lane"></canvas><div class="count" id="count"></div></div>
     <div class="lyr" id="lyr" aria-live="polite"></div>
-    <div class="legend"><span><b class="g">ירוק</b> בזמן ובגובה הצליל</span><span><b class="a">כתום</b> שמעתי, הצליל לא מדויק</span><span><b class="r">אדום</b> לא שמעתי</span><span><b>פסים זהובים</b> המנגינה · <b>קו</b> הקול שלך</span></div>
+    <div class="legend"><span class="lg-pitch"><span><b class="g">ירוק</b> בזמן ובגובה הצליל</span> <span><b class="a">כתום</b> שמעתי, הצליל לא מדויק</span> <span><b class="r">אדום</b> לא שמעתי</span> <span><b>פסים זהובים</b> המנגינה · <b>קו</b> הקול שלך</span></span><span class="lg-words"><span>המילים מוסתרות ומופיעות אחרי שאומרים אותן:</span> <span><b class="g">ירוק</b> אמרת נכון</span> <span><b class="r">אדום</b> לא שמעתי את המילה</span></span></div>
   </section>
   <div class="controls">
     <button class="btn main" id="go"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg><span id="goText">התחל לשיר</span></button>
     <button class="btn sec" id="test">בדיקת מיקרופון</button>
+    <label class="toggle"><input type="checkbox" id="wordMode"> מבחן מילים (מוסתרות)</label>
     <label class="toggle"><input type="checkbox" id="rec" checked> הקלטה</label>
     <label class="slider">מוזיקה <input type="range" id="vol" min="0" max="100" value="80" aria-label="עוצמת המוזיקה"></label>
     <label class="slider">הזמר המקורי <input type="range" id="guide" min="0" max="100" value="0" aria-label="עוצמת הזמר המקורי"></label>
@@ -149,7 +154,7 @@ audio.rec{width:100%;max-width:460px}
 </div>
 <script>
 (() => {
-  const SALT = Uint8Array.from(atob('cxPYuJAzD9YrsSZY5e91yw=='), c => c.charCodeAt(0)), ITER = 250000;
+  const SALT = Uint8Array.from(atob('AEuSCu7WUA7+C0t5mlOJOw=='), c => c.charCodeAt(0)), ITER = 250000;
   let key = null, done;
   window.__unlock = new Promise(r => done = r);
   const b64 = s => { const t = atob(s.trim()); const a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
@@ -310,7 +315,10 @@ function startWSR(){
   wsr.lang = 'he-IL'; wsr.continuous = true; wsr.interimResults = true; let base = '';
   wsr.onresult = ev => { let t = '', last = ''; for (let k = 0; k < ev.results.length; k++) { t += ' ' + ev.results[k][0].transcript; if (k >= (ev.resultIndex || 0)) last += ' ' + ev.results[k][0].transcript; } heardText = base + t; markHeard(last); };
   wsr.onend = () => { if (playing) { base = heardText; try { wsr.start(); } catch(e) {} } };
-  wsr.onerror = () => {};
+  wsr.onerror = ev => { if (!playing) return;
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') say('<b>אין הרשאה לזיהוי דיבור.</b> אפשרו מיקרופון לדף (סמל המנעול ליד הכתובת) ונסו שוב.');
+    else if (ev.error === 'audio-capture') say('<b>המיקרופון תפוס.</b> במבחן המילים נסו לכבות את "הקלטה" ולהתחיל שוב.');
+    else if (ev.error === 'network') say('<b>זיהוי הדיבור צריך חיבור לאינטרנט.</b>'); };
   try { wsr.start(); } catch(e) {}
 }
 // inside claude.ai the page gets words from the platform's dictation instead
@@ -354,14 +362,20 @@ $('go').onclick = async () => {
   if (dict) dict.start({language: 'he'}).catch(e => { if (wordsOnly && playing) say(e && e.code === 'not_granted' ? '<b>לא ניתנה הרשאה לזיהוי דיבור.</b> אפשר להפעיל אותה מתפריט ההרשאות של הדף.' : WORDS_ONLY.replace('ולכן נבדקות רק המילים', 'וגם זיהוי המילים לא נפתח כרגע')); });
   getCtx(); ctx.resume();
   wordsOnly = false;
-  if (!(await openMic(!!dict))) { if (!dict) return; wordsOnly = true; say(WORDS_ONLY); }
+  if (wordMode()) {
+    // words test: the speech recogniser listens; the mic itself is opened only for the recording
+    if (!dict && !WSR) { say('<b>בדפדפן הזה אין זיהוי דיבור.</b> פתחו את הדף בכרום.'); return; }
+    wordsOnly = true; say('');
+    if ($('rec').checked && !(await openMic())) $('rec').checked = false;
+  } else if (!(await openMic(!!dict))) { if (!dict) return; wordsOnly = true; say(WORDS_ONLY); }
   if (!S.bufs) { await decode(S); if (!S.bufs) return; }
   menv = []; calR = []; leak = 0; quietNow = false; floor = 0.004;
   words.forEach(w => { w.st = 'p'; w.fr = w.vo = w.good = 0; w.heard = false; }); frames = []; heardText = ''; partial = '';
   $('result').hidden = true; playing = true; $('goText').textContent = 'עצור'; $('menu').querySelectorAll('button').forEach(b => b.disabled = true); $('test').disabled = true;
   if (!dict) startWSR();
   // before the song: 3 seconds of the music while you stay quiet, to learn how much of it the mic picks up; then 2, 1
-  const pre = 5, c0 = ctx.currentTime; t0 = c0 + pre;
+  const pre = wordsOnly ? 3 : 5, c0 = ctx.currentTime; t0 = c0 + pre;
+  if (gate) gate.gain.value = wordsOnly ? 1 : 0.15;
   accG = ctx.createGain(); guideG = ctx.createGain(); accG.connect(master); guideG.connect(master); setVol();
   if (!wordsOnly) { const cs = ctx.createBufferSource(), cg = ctx.createGain(); cs.buffer = S.bufs[0]; cs.connect(cg); cg.connect(master);
     cg.gain.setValueAtTime(0, c0 + 0.1); cg.gain.linearRampToValueAtTime(1, c0 + 0.2); cg.gain.setValueAtTime(1, c0 + 2.9); cg.gain.linearRampToValueAtTime(0, c0 + 3.1);
@@ -369,7 +383,7 @@ $('go').onclick = async () => {
   let calDone = false; const quiet = [];
   srcs = S.bufs.map((b, k) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(k ? guideG : accG); s.start(t0); return s; });
   srcs[0].onended = () => playing && finish();
-  if ($('rec').checked && !wordsOnly) startRec(pre);
+  if ($('rec').checked && mic && (!wordsOnly || wordMode())) startRec(pre);
   tick = setInterval(() => {
     const since = ctx.currentTime - c0;
     calibrating = !wordsOnly && since > 0.5 && since < 3.15;
@@ -389,7 +403,7 @@ $('go').onclick = async () => {
     for (const w of words) {
       if (w.st !== 'p' && w.st !== 'now') continue;
       if (ut >= w.s - 0.15 && ut <= w.e + 0.25) { w.fr++; if (L.v) { w.vo++; if (w.note == null || (L.midi != null && Math.abs(fold(L.midi, w.note)) <= 1.75)) w.good++; } }
-      if (ut > w.e + 0.25) grade(w);
+      if (ut > w.e + (wordsOnly ? 2.5 : 0.25)) grade(w);
     }
   }, 30);
   const draw = () => { if (!playing) return; const now = ctx.currentTime - t0; renderLyrics(now); drawLane(now); meter(); raf = requestAnimationFrame(draw); };
@@ -468,6 +482,7 @@ function startRec(pre){
 function stopRec(){ if (recorder && recorder.state === 'recording') recorder.stop(); else if (!$('rec').checked) { $('recBox').hidden = true; $('dl').hidden = true; } }
 
 // ---------- lyrics
+const veil = t => wordMode() ? t.split(' ').map(w => '_'.repeat(Math.max(2, Math.min(7, w.replace(/[.,!?]/g, '').length)))).join(' ') : t;
 let shown = '';
 function renderLyrics(now){
   const L = S.lines;
@@ -481,12 +496,13 @@ function renderLyrics(now){
     if (cur >= 0) { box.appendChild(tag(L[cur])); const d = document.createElement('div'); d.className = 'cur';
       words.filter(w => w.li === cur).forEach(w => { const sp = document.createElement('span'); sp.className = 'w p'; sp.textContent = w.text; w.el = sp; d.appendChild(sp); }); box.appendChild(d); }
     else { const g = document.createElement('div'); g.className = 'gapmsg'; g.textContent = now < 0 && playing ? 'מתכוננים…' : (next >= 0 && playing ? '♪ מוזיקה — עוד רגע ממשיכים' : (playing ? '♪' : 'לחצו "התחל לשיר"')); box.appendChild(g);
-      if (next >= 0) { box.appendChild(tag(L[next])); const n = document.createElement('div'); n.className = 'cur'; n.style.color = 'var(--muted)'; n.textContent = L[next].text; box.appendChild(n); } }
-    if (cur >= 0 && next >= 0) { const n = document.createElement('div'); n.className = 'nxt'; n.textContent = L[next].text; box.appendChild(n); }
+      if (next >= 0) { box.appendChild(tag(L[next])); const n = document.createElement('div'); n.className = 'cur'; n.style.color = 'var(--muted)'; n.textContent = veil(L[next].text); box.appendChild(n); } }
+    if (cur >= 0 && next >= 0) { const n = document.createElement('div'); n.className = 'nxt'; n.textContent = veil(L[next].text); box.appendChild(n); }
   }
   if (cur >= 0) words.forEach(w => { if (w.li !== cur || !w.el) return;
     const lat = ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.05 : 0;
     let c = w.st; if (c === 'p' && playing && now >= w.s && now <= w.e + 0.25) { c = 'now'; if (w.fr > 2 && w.vo / w.fr > 0.3 && (w.narr || w.good / Math.max(1, w.vo) > 0.35)) c += ' hot'; }
+    if (wordsOnly && w.heard && (c === 'p' || c.startsWith('now'))) c = 'ok';
     const cls = 'w ' + c; if (w.el.className !== cls) w.el.className = cls; });
 }
 
@@ -527,7 +543,13 @@ window.addEventListener('resize', () => S && drawLane(playing ? ctx.currentTime 
 let start = 0; try { start = +localStorage.getItem('karaSong') || 0; } catch(e) {}
 load(Math.min(start, SONGS.length - 1));
 // ask for the microphone as soon as the page opens, so the permission is settled before singing
-if (!micProblem() && !window.claude && !inFrame) openMic().then(ok => { if (ok && !playing && !testing) { $('hear').textContent = 'המיקרופון מוכן ✓'; $('hear').className = 'hear on'; } });
+function wordMode(){ return $('wordMode').checked; }
+function applyMode(){ document.body.classList.toggle('wm', wordMode()); shown = ''; if (S && !playing) { renderLyrics(0); drawLane(0); }
+  try { localStorage.setItem('karaMode', wordMode() ? 'words' : 'sing'); } catch(e) {} }
+$('wordMode').onchange = () => { if (playing) { $('wordMode').checked = !$('wordMode').checked; return; } applyMode(); };
+{ let m = new URLSearchParams(location.search).get('mode'); if (!m) { try { m = localStorage.getItem('karaMode'); } catch(e) {} }
+  if (m === 'words') { $('wordMode').checked = true; applyMode(); } }
+if (!micProblem() && !window.claude && !inFrame && !wordMode()) openMic().then(ok => { if (ok && !playing && !testing) { $('hear').textContent = 'המיקרופון מוכן ✓'; $('hear').className = 'hear on'; } });
 })();
 </script>
 
